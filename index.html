@@ -289,7 +289,7 @@ function simpan(){catatPerubahan();cacheLocal();schedulePush()}
 const TAB_LAP=[['keuangan','Laporan keuangan'],['tunggakan','Rincian tunggakan iuran'],['denda','Rincian denda ronda']];
 const TAB_IURAN=[['matrix','Iuran bulanan'],['bayar','Pembayaran'],['tunggak','Rekap tunggakan']];
 const TAB_RONDA=[['mingguan','Jadwal mingguan'],['jimpitan','Jimpitan'],['jadwal','Kelola jadwal'],['kehadiran','Kehadiran'],['rekap','Rekap anggota'],['anggota','Anggota & kelompok']];
-const KATALOG=[['warga','Warga',[]],['kas','Buku Kas',[]],['iuran','Iuran',TAB_IURAN],['laporan','Laporan',[['tunggakan','Rincian tunggakan iuran'],['denda','Rincian denda ronda']]],['aset','Aset RT',[]],['dokumen','Dokumen',[]],['ronda','Ronda',TAB_RONDA]];
+const KATALOG=[['warga','Warga',[]],['laporan','Laporan',[['tunggakan','Rincian tunggakan iuran'],['denda','Rincian denda ronda']]],['kas','Buku Kas',[]],['iuran','Iuran',TAB_IURAN],['aset','Aset RT',[]],['dokumen','Dokumen',[]],['ronda','Ronda',TAB_RONDA]];
 const semuaKunci=()=>KATALOG.flatMap(([k,l,s])=>[k,...s.map(x=>k+'.'+x[0])]);
 const KUNCI_AWAL=['warga','iuran','iuran.matrix','iuran.bayar','iuran.tunggak','kas','laporan','aset','dokumen','ronda','ronda.mingguan','ronda.jimpitan','ronda.jadwal','ronda.kehadiran','ronda.rekap','ronda.anggota'];
 const csvL=s=>(typeof s==='string'&&s)?s.split(','):[];
@@ -627,7 +627,7 @@ act.keluar=()=>{session=null;sset(SKEY,'null');ui.login={mode:null,err:''};rende
 const PAGES={utama:{l:'Menu Utama',fn:pUtama},beranda:{l:'Beranda',fn:pBeranda},warga:{l:'Warga',fn:pWarga},iuran:{l:'Iuran',fn:pIuran},kas:{l:'Buku Kas',fn:pKas},laporan:{l:'Laporan',fn:pLaporan},aset:{l:'Aset RT',fn:pAset},dokumen:{l:'Dokumen',fn:pDokumen},ronda:{l:'Ronda',fn:pRonda},setting:{l:'Pengaturan',fn:pSetting,su:true}};
 /* Menu Utama: Beranda(- Laporan), Warga, Buku Kas(- Iuran), Aset RT(- Dokumen), Ronda, Pengaturan */
 /* Menu Utama: Dashboard(- Beranda, - Laporan), Warga, Buku Kas(- Iuran), Aset RT(- Dokumen), Ronda, Pengaturan */
-const MENU=[{k:'dashboard',l:'Dashboard',subs:['beranda'],home:'beranda'},{k:'warga'},{k:'kas',subs:['iuran']},{k:'aset',subs:['dokumen']},{k:'ronda'},{k:'laporan'},{k:'setting'}];
+const MENU=[{k:'dashboard',l:'Dashboard',subs:['beranda'],home:'beranda'},{k:'warga'},{k:'laporan'},{k:'kas',subs:['iuran']},{k:'aset',subs:['dokumen']},{k:'ronda'},{k:'setting'}];
 const INDUK={beranda:'dashboard',iuran:'kas',dokumen:'aset'};
 const HAK_MENU=[['warga','Warga'],['kas','Buku Kas'],['iuran','Iuran'],['aset','Aset RT'],['dokumen','Dokumen'],['ronda','Ronda']];
 const hakList=w=>(w&&typeof w.hak==='string'&&w.hak!=='')?(w.hak==='-'?[]:w.hak.split(',')):HAK_MENU.map(x=>x[0]);
@@ -670,7 +670,7 @@ function judulHal(){const g=INDUK[ui.page];if(!g)return PAGES[ui.page].l;const m
 function appbarHTML(){return `<header class="appbar"><button class="ib menuBtn" data-act="menu" aria-label="Buka menu">${IC.menu}</button><img class="logoimg" src="${LOGO}" alt=""><h1>${esc(judulHal())}</h1><button class="ib" data-act="cari" aria-label="Cari">${IC.cari}</button><button class="ib" data-act="segarkan" aria-label="Segarkan data">${IC.segar}</button></header>`}
 function bottomHTML(){return `<nav class="bottombar" aria-label="Menu bawah"><button class="${ui.page==='utama'?'on':''}" data-act="nav" data-p="utama">${IC.home}<span>Utama</span></button></nav>`}
 function grupBar(){const induk=INDUK[ui.page]||ui.page,m=MENU.find(x=>x.k===induk);if(!m||!m.subs||!m.subs.length)return '';const lst=m.home?m.subs:[m.k,...m.subs];if(lst.length<2)return '';return `<div class="grup" role="tablist">${lst.map(k=>`<button role="tab" class="${ui.page===k?'on':''}${menuOk(k)?'':' kunci'}" data-act="nav" data-p="${k}">${esc(PAGES[k].l)}${menuOk(k)?'':' 🔒'}</button>`).join('')}</div>`}
-function tilesHTML(){return `<div class="tiles">${[['beranda','Dashboard','dashboard'],['warga','Warga','warga'],['kas','Buku Kas','kas'],['aset','Aset RT','aset'],['ronda','Ronda','ronda'],['laporan','Laporan','laporan'],['setting','Pengaturan','setting']].filter(([k])=>k!=='setting'||isSuper()).map(([k,l,il])=>{const ok=menuOk(k);return `<button class="tile${ok?'':' kunci'}" data-act="nav" data-p="${k}"><span class="il">${ILUS[il]}</span><b>${l}</b>${ok?'':'<span class="lock" aria-label="terkunci">🔒</span>'}</button>`}).join('')}</div>`}
+function tilesHTML(){return `<div class="tiles">${[['beranda','Dashboard','dashboard'],['warga','Warga','warga'],['laporan','Laporan','laporan'],['kas','Buku Kas','kas'],['aset','Aset RT','aset'],['ronda','Ronda','ronda'],['setting','Pengaturan','setting']].filter(([k])=>k!=='setting'||isSuper()).map(([k,l,il])=>{const ok=menuOk(k);return `<button class="tile${ok?'':' kunci'}" data-act="nav" data-p="${k}"><span class="il">${ILUS[il]}</span><b>${l}</b>${ok?'':'<span class="lock" aria-label="terkunci">🔒</span>'}</button>`}).join('')}</div>`}
 function pUtama(){return tilesHTML()}
 function hasilCari(q){q=q.trim().toLowerCase();if(q.length<2)return '<p><small>Ketik minimal 2 huruf.</small></p>';
   const g=[],add=(judul,page,key,items,tab)=>{if(!items.length)return;g.push(`<h3 style="font-size:1rem;margin:12px 0 4px">${judul}</h3>`+items.slice(0,6).map(t=>`<button class="btn kecil" style="display:block;width:100%;text-align:left;margin-bottom:4px" data-act="hasil" data-p="${page}" data-k="${key}" data-t="${tab||''}" data-q="${esc(t.q)}">${t.h}</button>`).join(''))},has=a=>a.join(' ').toLowerCase().includes(q);
@@ -712,12 +712,13 @@ function sumberMasuk(){const Y=curY(),M=curM(),rows=ledger().filter(r=>r.jenis==
   const kat=unique(['Iuran bulanan','Jimpitan ronda','Denda ronda',...(db.settings.kategoriMasuk||[]),...rows.map(r=>r.kategori)]);
   return kat.map(k=>{const rr=rows.filter(r=>r.kategori===k);return{k,bln:sum(rr.filter(r=>+r.tanggal.slice(0,4)===Y&&+r.tanggal.slice(5,7)===M),x=>x.jumlah),thn:sum(rr.filter(r=>+r.tanggal.slice(0,4)===Y),x=>x.jumlah),all:sum(rr,x=>x.jumlah)}})}
 function pBeranda(){
+  ui.f.dp=ui.f.dp||'thn';
   const s=db.settings,Y=curY(),M=curM(),L=hitungLap(Y,M),tg=tunggakanData(0),totTg=sum(tg,r=>r.total),bulanTg=sum(tg,r=>r.list.length);
   const aktif=db.warga.filter(w=>!tanpaIuran(w)),paidM=new Set(db.payments.filter(p=>p.tahun===Y&&p.bulan===M).map(p=>p.wargaId)),sudah=aktif.filter(w=>paidM.has(w.id)).length;
   const dl=dendaList(),dbl=dl.filter(x=>!x.lunas),dln=dl.filter(x=>x.lunas),sm=sumberMasuk();
   return `<p class="idn"><b>${namaLing()}</b> ${esc([s.nama,s.kelurahan,s.kecamatan,s.kota].filter(Boolean).join(', '))}${s.periode?` • Periode kepengurusan ${esc(s.periode)}`:''}</p>`+banner()+
   `<div class="cols"><section class="lembar"><h3>Kas ${BULAN[M-1]} ${Y}</h3>${T(['Uraian',{t:'Jumlah',c:'r'}],[['Saldo awal bulan',R(L.awal)],['Kas masuk',R(L.masuk)],['Kas keluar',R(-L.keluar)]],{foot:['Saldo kas saat ini',R(saldoTotal())]})}<p><small>Iuran ${BULAN[M-1]}: ${sudah} dari ${aktif.length} warga sudah membayar.</small></p></section>
-  <section class="lembar"><h3>Sumber pemasukan per kategori</h3>${T(['Kategori',{t:'Bulan ini',c:'r'},{t:'Tahun ini',c:'r'},{t:'Seluruhnya',c:'r'}],sm.map(x=>[esc(x.k),R(x.bln),R(x.thn),R(x.all)]),{foot:['Total pemasukan',R(sum(sm,x=>x.bln)),R(sum(sm,x=>x.thn)),R(sum(sm,x=>x.all))]})}</section></div>
+  <section class="lembar"><h3>Sumber pemasukan per kategori</h3>${(()=>{const per=ui.f.dp||'thn',nm={bln:'Bulan ini ('+BULAN[M-1]+')',thn:'Tahun ini ('+Y+')',all:'Seluruhnya'},rows=sm.filter(x=>x[per]>0).sort((a,b)=>b[per]-a[per]);return `<div class="bar">${selF('dp',[{v:'bln',t:nm.bln},{v:'thn',t:nm.thn},{v:'all',t:nm.all}],'Periode')}</div>`+T(['Kategori',{t:'Jumlah',c:'r'}],rows.map(x=>[esc(x.k),R(x[per])]),{empty:'Belum ada pemasukan pada periode ini.',foot:['Total pemasukan',R(sum(rows,x=>x[per]))]})})()}</section></div>
   <div class="cols"><section class="lembar"><h3>Tunggakan iuran</h3>${T(['Ringkasan',{t:'Jumlah',c:'r'}],[['Warga yang menunggak',{t:tg.length,c:'r'}],['Total bulan menunggak',{t:bulanTg,c:'r'}]],{foot:['Total tunggakan',R(totTg)]})}<p style="margin:10px 0 0">${btn('lihatRincian','Lihat rincian','data-t="tunggakan"','kecil')}</p></section>
   <section class="lembar"><h3>Denda ronda</h3>${T(['Ringkasan',{t:'Jumlah',c:'r'}],[[`Belum lunas (${dbl.length} denda)`,R(sum(dbl,x=>x.den))],[`Sudah lunas (${dln.length} denda)`,R(sum(dln,x=>x.den))]],{foot:['Total denda',R(sum(dl,x=>x.den))]})}<p style="margin:10px 0 0">${btn('lihatRincian','Lihat rincian','data-t="denda"','kecil')}</p></section></div>
   ${(session.role!=='viewer')?`<div class="acts">${canEdit('iuran')?btn('bayarBaru','Catat pembayaran iuran','','utama'):''}${canEdit('kas')?btn('kasMasuk','Kas masuk')+btn('kasKeluar','Kas keluar'):''}${canEdit('ronda')?btn('absenPilih','Catat kehadiran ronda')+btn('jimpitanBaru','Catat jimpitan'):''}</div>`:''}`;
@@ -1051,8 +1052,8 @@ function aksesSection(){
   const row=(key,label,l)=>{const baru=!d.known.includes(key),cb=r=>`<input type="checkbox" data-ak="${r}|${key}" aria-label="${r==='admin'?'Admin':'Warga'}: ${esc(label)}"${(!baru&&d[r].includes(key))?' checked':''}>`;
     rows.push([lv(esc(label),l)+(baru?' <span class="chip i">Baru</span>':''),{t:cb('admin'),c:'c'},{t:cb('warga'),c:'c'}])};
   const kat=k=>KATALOG.find(x=>x[0]===k);
-  rows.push([lv('Beranda',0),{t:'selalu',c:'c'},{t:'selalu',c:'c'}]);
-  const tree=[['laporan',1],['warga',0],['kas',0],['iuran',1],['aset',0],['dokumen',1],['ronda',0]];
+  rows.push([lv('Dashboard',0),{t:'selalu',c:'c'},{t:'selalu',c:'c'}]);rows.push([lv('Beranda',1),{t:'selalu',c:'c'},{t:'selalu',c:'c'}]);
+  const tree=[['warga',0],['laporan',0],['kas',0],['iuran',1],['aset',0],['dokumen',1],['ronda',0]];
   tree.forEach(([k,l])=>{const e=kat(k);if(!e)return;row(k,e[1],l);e[2].forEach(([v,t])=>row(k+'.'+v,t,l+1))});
   rows.push(['Pengaturan',{t:'hanya super user',c:'c'},{t:'hanya super user',c:'c'}]);
   return `<section class="lembar"><h3>Akses menu dan sub menu</h3><p><small>Semua menu dan sub menu tetap terlihat oleh admin dan warga. Yang tidak dicentang bertanda 🔒 dan tidak bisa dibuka. Sub menu hanya berfungsi jika menu induknya dicentang. Menu atau sub menu baru yang ditambahkan di versi aplikasi berikutnya otomatis terkunci (bertanda Baru) sampai Anda mencentangnya di sini. Hak mengedit admin diatur terpisah di bagian Admin terpilih.</small></p>${T(['Menu / sub menu',{t:'Admin',c:'c'},{t:'Warga',c:'c'}],rows)}</section>`;
