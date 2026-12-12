@@ -294,7 +294,7 @@ const KUNCI_AWAL=['warga','iuran','iuran.matrix','iuran.bayar','iuran.tunggak','
 const csvL=s=>(typeof s==='string'&&s)?s.split(','):[];
 function aksesData(){const a=db.settings.akses;if(a&&typeof a==='object')return{known:csvL(a.known),admin:csvL(a.admin),warga:csvL(a.warga)};return{known:KUNCI_AWAL,admin:KUNCI_AWAL,warga:KUNCI_AWAL}}
 function aksesOk(role,key){const d=aksesData();return d.known.includes(key)&&d[role].includes(key)}
-function defSettings(){return{nama:'',rt:'02',rw:'10',kelurahan:'',kecamatan:'',kota:'',alamat:'',periode:'',ketua:'',wakil:'',bendahara:'',sekretaris:'',ketuaRW:'',koordinator:'',koordinatorHp:'',iuran:50000,denda:20000,batasBayar:10,saldoAwal:0,saldoAwalTgl:'',tahunMulai:curY(),kategori:['Kebersihan & kerja bakti','Keamanan & ronda','Sosial & santunan','Perayaan & kegiatan warga','Perbaikan fasilitas','Konsumsi rapat','ATK & administrasi','Lain-lain'],kategoriMasuk:['Sumbangan warga','Donasi','Sewa aset RT','Lain-lain'],kelompok:['Kelompok 1','Kelompok 2','Kelompok 3'],sesi:['22:00–01:00','01:00–04:00'],menuTutup:[],pinSuper:'123456'}}
+function defSettings(){return{nama:'',rt:'02',rw:'10',kelurahan:'',kecamatan:'',kota:'',alamat:'',periode:'',ketua:'',wakil:'',bendahara:'',sekretaris:'',ketuaRW:'',koordinator:'',koordinatorHp:'',iuran:50000,denda:20000,batasBayar:10,saldoAwal:0,saldoAwalTgl:'',tahunMulai:curY(),kategori:['Kebersihan & kerja bakti','Keamanan & ronda','Sosial & santunan','Perayaan & kegiatan warga','Perbaikan fasilitas','Konsumsi rapat','ATK & administrasi','Lain-lain'],kategoriMasuk:['Sumbangan warga','Donasi','Sewa aset RT','Lain-lain'],kelompok:['Kelompok 1','Kelompok 2','Kelompok 3'],sesi:['22:00–01:00','01:00–04:00'],menuTutup:[],pinSuper:'123456',namaSuper:'Super User'}}
 function kosong(){return{v:1,settings:defSettings(),warga:[],aset:[],payments:[],kas:[],dokumen:[],anggota:[],jadwal:[],riwayat:[]}}
 const cmpJ=(a,b,D)=>{D=D||db;const sx=D.settings.sesi;return a.tanggal.localeCompare(b.tanggal)||(sx.indexOf(a.sesi)-sx.indexOf(b.sesi))||String(a.pos).localeCompare(String(b.pos))};
 function genJadwal(D,mulai,minggu){
@@ -405,7 +405,7 @@ function fieldHTML(f,fs){
     case 'multicheck':return `<fieldset class="fld full"><legend>${f.label}${req}</legend><div class="mcg">${f.options.map(o=>`<label class="chk${o.disabled?' off':''}"><input type="checkbox" data-mc="${f.name}"${f.refresh?' data-refresh="1"':''} value="${esc(o.v)}"${(v||[]).map(String).includes(String(o.v))?' checked':''}${o.disabled?' disabled':''}><span>${esc(o.t)}${o.note?`<small>${esc(o.note)}</small>`:''}</span></label>`).join('')||'<small>Belum ada pilihan.</small>'}</div></fieldset>`;
     case 'file':return `<div class="fld full"><span>${f.label}</span><input type="file" data-fi="${f.name}" data-max="${f.max||1000}" accept="${f.accept||'image/*,application/pdf'}"><div class="fpv">${v?fileThumb(v)+` <button type="button" class="btn kecil" data-act="hapusFile" data-n="${f.name}">Hapus file</button>`:'<small>Belum ada file</small>'}</div></div>`;
     case 'absenrow':{const st=fs['st_'+f.id]||'';const den=db.settings.denda;
-      return `<div class="arow"><b>${esc(f.nama)}</b><select data-f="st_${f.id}" data-refresh="1" aria-label="Status ${esc(f.nama)}"><option value="">Belum dicatat</option><option value="hadir"${st==='hadir'?' selected':''}>Hadir</option><option value="izin"${st==='izin'?' selected':''}>Izin</option><option value="tidak"${st==='tidak'?' selected':''}>Tidak hadir</option></select><div class="opt">${(st==='izin'||st==='tidak')?`<label class="chk"><input type="checkbox" data-f="lp_${f.id}"${fs['lp_'+f.id]?' checked':''}><span>Sudah lapor koordinator</span></label><label class="chk"><input type="checkbox" data-f="ln_${f.id}"${fs['ln_'+f.id]?' checked':''}><span>Denda ${rp(den)} lunas</span></label>`:'<small>—</small>'}</div></div>`}
+      return `<div class="arow"><b>${esc(f.nama)}</b><select data-f="st_${f.id}" data-refresh="1" aria-label="Status ${esc(f.nama)}"><option value="">Belum dicatat</option><option value="hadir"${st==='hadir'?' selected':''}>Hadir</option><option value="izin"${st==='izin'?' selected':''}>Izin</option><option value="tidak"${st==='tidak'?' selected':''}>Tidak hadir</option></select><div class="opt">${(st==='izin'||st==='tidak')?`<label class="chk"><input type="checkbox" data-f="lp_${f.id}"${fs['lp_'+f.id]?' checked':''}><span>Sudah lapor koordinator kelompok</span></label><label class="chk"><input type="checkbox" data-f="ln_${f.id}"${fs['ln_'+f.id]?' checked':''}><span>Denda ${rp(den)} lunas</span></label>`:'<small>—</small>'}</div></div>`}
     default:return `<label class="fld${cls}"><span>${f.label}${req}</span><input type="${f.type||'text'}" data-f="${f.name}" value="${esc(v)}"${f.min!==undefined?` min="${f.min}"`:''}${f.ph?` placeholder="${esc(f.ph)}"`:''}${f.type==='number'?' step="any" inputmode="decimal"':''}${rf} autocomplete="off"></label>`;
   }
 }
@@ -449,7 +449,7 @@ const SUPER_ONLY=new Set(['simpanSetting','adminBaru','adminPin','adminHak','adm
 document.addEventListener('click',e=>{const el=e.target.closest('[data-act]');if(!el)return;const fn=act[el.dataset.act];if(fn){e.preventDefault();if(SUPER_ONLY.has(el.dataset.act)&&!isSuper())return toast('Pengaturan hanya bisa diubah super user.','err');fn(el.dataset,el)}});
 document.addEventListener('input',e=>{const t=e.target;if(t.id==='cariG'){const r=$('#hasilG');if(r)r.innerHTML=hasilCari(t.value);return}if(t.dataset&&t.dataset.q!==undefined){ui.q[t.dataset.q]=t.value;const f=TBL[t.dataset.q],el=$('#tbl-'+t.dataset.q);if(f&&el)el.innerHTML=f()}});
 document.addEventListener('change',e=>{const t=e.target;if(t.dataset&&t.dataset.fl){ui.f[t.dataset.fl]=(t.value!==''&&!isNaN(+t.value))?+t.value:t.value;if(t.dataset.fl==='saya')sset(SAYA,t.value);render()}if(t.id==='pulihFile'&&t.files[0])pulihDari(t.files[0])});
-document.addEventListener('keydown',e=>{if(e.key==='Escape'){if($('#modal2').innerHTML)closeModal2();else if($('#modal').innerHTML)closeModal()}if(e.key==='Enter'&&e.target.id==='pinIn')act.masuk()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){if($('#modal2').innerHTML)closeModal2();else if($('#modal').innerHTML)closeModal()}if(e.key==='Enter'&&e.target.id==='pinIn')act.masuk();if(e.key==='Enter'&&e.target.id==='namaIn'){e.preventDefault();const x=$('#pinIn');if(x)x.focus()}});
 act.tutup=closeModal;act.tutup2=closeModal2;
 act.yaKonfirm=()=>{const f=konfirm.cb;closeModal2();if(f)f()};
 act.simpanForm=()=>{
@@ -593,25 +593,29 @@ function pasangHTML(kecil){if(sudahTerpasang())return '';
   return kecil?'':`<p class="hint" style="text-align:center">Agar ikon tidak hilang, pasang lewat menu Chrome (titik tiga), pilih <b>Instal aplikasi</b>, bukan Buat pintasan.</p>`}
 act.pasang=async()=>{if(!instPrompt)return;instPrompt.prompt();try{await instPrompt.userChoice}catch(e){}instPrompt=null;render()};
 function loginView(){
-  const s=db.settings,L=ui.login,admins=db.warga.filter(w=>w.admin).sort(byNama);
-  let form='';
-  if(L.mode==='super')form=`<label class="fld"><span>PIN super user</span><input id="pinIn" type="password" inputmode="numeric" autocomplete="off" autofocus></label>`;
-  if(L.mode==='admin')form=admins.length?`<label class="fld"><span>Nama admin</span><select id="adminSel">${admins.map(a=>`<option value="${a.id}">${esc(a.nama)} (No. ${esc(a.rumah)})${a.kunci?' – terkunci':''}</option>`).join('')}</select></label><label class="fld" style="margin-top:8px"><span>PIN</span><input id="pinIn" type="password" inputmode="numeric" autocomplete="off"></label>`:'<p>Belum ada admin. Minta super user menunjuk admin di menu Pengaturan.</p>';
+  const s=db.settings,L=ui.login;
+  const form=`<label class="fld"><span>Nama</span><input id="namaIn" type="text" autocomplete="off" autocapitalize="words" placeholder="Ketik nama Anda" value="${esc(L.nama||'')}" autofocus></label><label class="fld" style="margin-top:8px"><span>PIN</span><input id="pinIn" type="password" inputmode="numeric" autocomplete="off"></label><p class="hint">Admin: ketik nama sesuai data warga. Super user: ketik nama super user.</p>`;
   return `<div class="login"><div class="kartu"><div class="label"><img class="logo" src="${LOGO}" alt="Logo Graha Rafflesia RT 02 RW 10"><div class="l1">BUKU KAS</div><div class="l2">${namaLing()}</div><div class="l3">${esc(s.nama||s.kelurahan||'Kas &amp; jadwal ronda lingkungan')}</div></div>
-  ${L.mode?`<div class="grid" style="display:block">${form}</div><p class="ferr">${esc(L.err||'')}</p><div class="acts"><button class="btn" data-act="pilihMode" data-m="">Kembali</button>${(L.mode==='super'||admins.length)?'<button class="btn utama" data-act="masuk">Masuk</button>':''}</div>`:
-  `<div class="pilih"><button data-act="masukViewer"><b>Warga</b><span>Melihat kas, tunggakan, aset, dan jadwal ronda</span></button><button data-act="pilihMode" data-m="admin"><b>Admin</b><span>Warga yang ditunjuk: mengisi data kas, iuran, dan ronda</span></button><button data-act="pilihMode" data-m="super"><b>Super user</b><span>Mengelola semua data, admin, dan pengaturan</span></button></div>`}
-  ${(!L.mode&&s.pinSuper==='123456')?'<p class="hint">PIN awal super user: 123456. Segera ganti di Pengaturan setelah masuk.</p>':''}
+  ${L.mode?`<div class="grid" style="display:block">${form}</div><p class="ferr">${esc(L.err||'')}</p><div class="acts"><button class="btn" data-act="pilihMode" data-m="">Kembali</button><button class="btn utama" data-act="masuk">Masuk</button></div>`:
+  `<div class="pilih"><button data-act="masukViewer"><b>Warga</b><span>Melihat kas, tunggakan, aset, dan jadwal ronda</span></button><button data-act="pilihMode" data-m="pengurus"><b>Admin / Super user</b><span>Pengurus: mengisi data atau mengelola pengaturan</span></button></div>`}
+  ${(!L.mode&&s.pinSuper==='123456')?'<p class="hint">PIN awal super user: 123456 (nama: '+esc(s.namaSuper||'Super User')+'). Segera ganti di Pengaturan setelah masuk.</p>':''}
   <p class="kredit">Created by Al_One</p>${pasangHTML()}
   </div></div>`;
 }
 act.pilihMode=d=>{ui.login={mode:d.m||null,err:''};render()};
 act.masukViewer=()=>{session={role:'viewer'};sset(SKEY,JSON.stringify(session));ui.page='utama';render()};
-act.masuk=()=>{const pin=($('#pinIn')||{}).value||'';
-  if(ui.login.mode==='super'){if(pin!==db.settings.pinSuper){ui.login.err='PIN salah.';return render()}session={role:'super'}}
-  else{const id=($('#adminSel')||{}).value,w=db.warga.find(x=>x.id===id&&x.admin);
-    if(!w){ui.login.err='Admin tidak ditemukan.';return render()}
+const normNama=s=>String(s||'').toLowerCase().replace(/\s+/g,' ').trim();
+act.masuk=()=>{const raw=($('#namaIn')||{}).value||'',pin=($('#pinIn')||{}).value||'',nm=normNama(raw);ui.login.nama=raw;
+  if(!nm||!pin){ui.login.err='Isi nama dan PIN.';return render()}
+  const kodeSuper=nm.replace(/ /g,''),ns=normNama(db.settings.namaSuper||'').replace(/ /g,'');
+  if(kodeSuper==='superuser'||kodeSuper==='super'||(ns&&kodeSuper===ns)){
+    if(pin!==db.settings.pinSuper){ui.login.err='Nama atau PIN salah.';return render()}
+    session={role:'super'}}
+  else{const cand=db.warga.filter(x=>x.admin&&normNama(x.nama)===nm);
+    if(!cand.length){ui.login.err='Nama atau PIN salah.';return render()}
+    const w=cand.find(x=>x.pin&&x.pin===pin&&!x.kunci)||cand[0],id=w.id;
     if(w.kunci){ui.login.err='Akun terkunci karena salah PIN '+BATAS_PIN+' kali. Hubungi super user untuk reset PIN.';return render()}
-    if(!w.pin||pin!==w.pin){const k=salahPin(w);ui.login.err=k?'PIN salah '+BATAS_PIN+' kali. Akun terkunci, hubungi super user untuk reset PIN.':'PIN salah. Sisa percobaan: '+(BATAS_PIN-w.gagal)+'.';return render()}
+    if(!w.pin||pin!==w.pin){const k=salahPin(w);ui.login.err=k?'PIN salah '+BATAS_PIN+' kali. Akun terkunci, hubungi super user untuk reset PIN.':'Nama atau PIN salah. Sisa percobaan: '+(BATAS_PIN-w.gagal)+'.';return render()}
     session={role:'admin',id};if(w.gagal){w.gagal=0;simpan()}
     if(w.wajibGanti)setTimeout(()=>act.gantiPinSaya({paksa:'1'}),400)}
   sset(SKEY,JSON.stringify(session));ui.login={mode:null,err:''};ui.page='utama';render();
@@ -868,13 +872,15 @@ act.dokBaru=()=>formDok();act.dokUbah=d=>formDok(d.id);
 
 /* ================= ronda ================= */
 const statChip=r=>!r?'<span class="chip">belum dicatat</span>':r.status==='hadir'?'<span class="chip h">Hadir</span>':r.status==='izin'?`<span class="chip i">Izin${r.lapor?'':' (belum lapor)'}</span>`:'<span class="chip t">Tidak hadir</span>';
+const koorKel=k=>{const p=db.anggota.filter(a=>a.kelompok===k&&a.peran==='Koordinator');if(p.length)return p;const ids=[];db.jadwal.filter(j=>j.kelompok===k&&j.koordinator).sort((x,y)=>y.tanggal.localeCompare(x.tanggal)).forEach(j=>{if(!ids.includes(j.koordinator))ids.push(j.koordinator)});return ids.slice(0,2).map(AG).filter(Boolean)};
+const koorTxt=a=>esc(a.nama)+(a.hp?' ('+esc(a.hp)+')':'');
 const urutPet=j=>[...j.petugas].sort((a,b)=>(b===j.koordinator)-(a===j.koordinator));
 const byKoor=(a,b)=>((b.peran==='Koordinator')-(a.peran==='Koordinator'))||byNama(a,b);
 const petugasTxt=j=>urutPet(j).map(id=>esc(namaAg(id))+(id===j.koordinator?' (K)':'')).join(', ')||'<small>belum ada petugas</small>';
 function jadwalFiltered(){const Y=+ui.f.ry,Mo=+ui.f.rb;return db.jadwal.filter(j=>(!Y||+j.tanggal.slice(0,4)===Y)&&(!Mo||+j.tanggal.slice(5,7)===Mo)).sort(cmpJ)}
 function pRonda(){
   const t=curTab('ronda','mingguan',TAB_RONDA),s=db.settings;
-  const aturan=`<div class="rules">Ronda setiap <b>Sabtu malam (malam Minggu)</b>. Izin atau tidak hadir <b>wajib memberi tahu koordinator ronda${s.koordinator?` (${esc(s.koordinator)}${s.koordinatorHp?', '+esc(s.koordinatorHp):''})`:''}</b> dan dikenai denda <b>${rp(s.denda)}</b>.</div>`;
+  const aturan=`<div class="rules">Ronda setiap <b>Sabtu malam (malam Minggu)</b>. Izin atau tidak hadir <b>wajib memberi tahu koordinator kelompok ronda masing-masing</b> dan dikenai denda <b>${rp(s.denda)}</b>.<ul style="margin:6px 0 0;padding-left:18px">${(s.kelompok||[]).map(k=>{const c=koorKel(k);return `<li>${esc(k)}: ${c.length?c.map(koorTxt).join(', '):'<i>koordinator belum diatur (isi di Anggota &amp; kelompok)</i>'}</li>`}).join('')}</ul></div>`;
   const body=subOk('ronda',t)?{jimpitan:tabJimpitan,mingguan:tabMingguan,jadwal:tabJadwal,kehadiran:tabHadir,rekap:tabRekap,anggota:tabAnggota}[t]():kunciMsg();
   return ph('Ronda lingkungan','Jadwal piket, kehadiran, dan denda')+banner()+aturan+tabs('ronda',TAB_RONDA)+body;
 }
@@ -921,7 +927,7 @@ function tabJadwal(){
 function tabHadir(){
   const es=jadwalFiltered(),per=(+ui.f.rb?BULAN[ui.f.rb-1]+' ':'')+(+ui.f.ry||'semua tahun');
   GEN.kehadiran=()=>{const rows=[];es.forEach(j=>urutPet(j).forEach(id=>{const r=j.absen[id],d=isDenda(r);rows.push([tglHari(j.tanggal),esc(j.sesi+' • '+j.pos),esc(namaAg(id)),r?({hadir:'Hadir',izin:'Izin',tidak:'Tidak hadir'})[r.status]:'Belum dicatat',d?(r.lapor?'Sudah':'Belum'):'–',d?R(dendaOf(r)):'–',d?(r.lunas?'Lunas':'Belum lunas'):'–'])}));
-    return `<h3>Rincian kehadiran</h3>`+T(['Tanggal','Sesi / pos','Nama','Status','Lapor koordinator',{t:'Denda',c:'r'},'Denda lunas?'],rows,{empty:'Tidak ada data.'})+`<h3>Rekap per anggota</h3>`+rekapTable(rekapData())};
+    return `<h3>Rincian kehadiran</h3>`+T(['Tanggal','Sesi / pos','Nama','Status','Lapor koordinator kelompok',{t:'Denda',c:'r'},'Denda lunas?'],rows,{empty:'Tidak ada data.'})+`<h3>Rekap per anggota</h3>`+rekapTable(rekapData())};
   const rows=es.map(j=>{const rs=j.petugas.map(id=>j.absen[id]),h=rs.filter(r=>r&&r.status==='hadir').length,iz=rs.filter(r=>r&&r.status==='izin').length,tt=rs.filter(r=>r&&r.status==='tidak').length,bl=rs.filter(r=>!r).length,den=sum(rs.filter(isDenda),dendaOf);
     return[tglHari(j.tanggal),esc(j.sesi+' • '+j.pos),esc(j.kelompok),{t:h,c:'r'},{t:iz,c:'r'},{t:tt,c:'r'},{t:bl,c:'r'},R(den),can()?{c:'aksi',t:btn('absen','Catat',`data-id="${j.id}"`,'kecil utama')}:{c:'aksi',t:''}]});
   return `<section class="lembar">${filterBar(expBtns('','Laporan kehadiran ronda',per,{gen:'kehadiran',land:true}))}<div id="tbl-hadir">${T(['Tanggal','Sesi / pos','Kelompok',{t:'Hadir',c:'r'},{t:'Izin',c:'r'},{t:'Tidak hadir',c:'r'},{t:'Belum dicatat',c:'r'},{t:'Denda',c:'r'},{t:'',c:'aksi'}],rows,{empty:'Belum ada jadwal pada periode ini.'})}</div></section>`;
@@ -942,7 +948,7 @@ function tabAnggota(){
 }
 function formAnggota(id){const a=id?AG(id):null,kel=db.settings.kelompok;
   openForm({title:a?'Ubah anggota ronda':'Tambah anggota / petugas',init:a?{...a}:{nama:'',rumah:'',hp:'',kelompok:kel[0]||'',peran:'Anggota'},
-    fields:[{name:'nama',label:'Nama',type:'text',req:true,full:true},{name:'rumah',label:'No. rumah',type:'text'},{name:'hp',label:'No. HP',type:'tel'},{name:'kelompok',label:'Kelompok',type:'select',options:[{v:'',t:'— belum dibagi —'},...unique([...kel,a&&a.kelompok])]},{name:'peran',label:'Peran',type:'select',options:['Anggota','Koordinator','Petugas keamanan']}],
+    fields:[{name:'nama',label:'Nama',type:'text',req:true,full:true},{name:'rumah',label:'No. rumah',type:'text'},{name:'hp',label:'No. HP',type:'tel'},{name:'kelompok',label:'Kelompok',type:'select',options:[{v:'',t:'— belum dibagi —'},...unique([...kel,a&&a.kelompok])]},{name:'peran',label:'Peran',type:'select',options:['Anggota',{v:'Koordinator',t:'Koordinator kelompok'},'Petugas keamanan']}],
     onSave:fs=>{const o={nama:fs.nama.trim(),rumah:fs.rumah,hp:fs.hp,kelompok:fs.kelompok,peran:fs.peran};if(a)Object.assign(a,o);else db.anggota.push({id:uid(),wargaId:'',...o});toast('Tersimpan')}})}
 act.anggotaBaru=()=>formAnggota();act.anggotaUbah=d=>formAnggota(d.id);
 act.anggotaImpor=()=>{const ada=new Set(db.anggota.map(a=>a.wargaId).filter(Boolean)),names=new Set(db.anggota.map(a=>a.nama.toLowerCase())),cand=db.warga.filter(w=>!ada.has(w.id)&&!names.has(w.nama.toLowerCase())).sort(byRumah);
@@ -961,7 +967,7 @@ function formJadwal(id){
         ...(fs.tanggal&&!isSabtu(fs.tanggal)?[{type:'info',cls:'warn',html:'Tanggal ini bukan hari Sabtu. Ronda hanya dijadwalkan setiap Sabtu malam.'}]:[]),
         {name:'pos',label:'Pos / titik ronda',type:'text',req:true},{name:'kelompok',label:'Kelompok (ganti = isi ulang petugas)',type:'select',refresh:true,options:[{v:'',t:'— tanpa kelompok —'},...unique([...s.kelompok,fs.kelompok])]},
         {name:'petugas',label:'Petugas',type:'multicheck',req:true,options:opts},
-        {name:'koordinator',label:'Koordinator ronda malam itu',type:'select',options:[{v:'',t:'— belum ditentukan —'},...pet.map(a=>({v:a.id,t:a.nama}))]},{name:'catatan',label:'Catatan',type:'text',full:true}]},
+        {name:'koordinator',label:'Koordinator kelompok malam itu',type:'select',options:[{v:'',t:'— belum ditentukan —'},...pet.map(a=>({v:a.id,t:a.nama}))]},{name:'catatan',label:'Catatan',type:'text',full:true}]},
     onChange:(n,fs)=>{const b=busyMap(fs,id);
       if(n==='kelompok')fs.petugas=db.anggota.filter(a=>a.kelompok===fs.kelompok&&!b[a.id]).map(a=>a.id);
       if(n==='tanggal'||n==='sesi')fs.petugas=fs.petugas.filter(p=>!b[p]);
@@ -981,8 +987,8 @@ act.absen=d=>{const j=db.jadwal.find(x=>x.id===d.id);if(!j)return;
   if(!can()){return toast('Hanya admin yang dapat mencatat kehadiran.','err')}
   const init={};j.petugas.forEach(p=>{const r=j.absen[p];init['st_'+p]=r?r.status:'';init['lp_'+p]=r?!!r.lapor:false;init['ln_'+p]=r?!!r.lunas:false});
   openForm({title:'Kehadiran ronda',wide:true,init,submit:'Simpan kehadiran',
-    fields:fs=>[{type:'info',html:`<b>${esc(tglHari(j.tanggal))}</b> • sesi ${esc(j.sesi)} • ${esc(j.pos)} • ${esc(j.kelompok||'')}<br>Izin atau tidak hadir wajib lapor ke koordinator ronda dan kena denda ${rp(db.settings.denda)}. ${btn('semuaHadir','Tandai semua hadir','','kecil')}`},...urutPet(j).map(p=>({type:'absenrow',id:p,nama:namaAg(p)+(p===j.koordinator?' (koordinator)':'')}))],
-    validate:fs=>{for(const p of j.petugas){if(fs['st_'+p]==='izin'&&!fs['lp_'+p])return namaAg(p)+': izin harus sudah dilaporkan ke koordinator. Centang "Sudah lapor koordinator" atau ubah status menjadi tidak hadir.'}},
+    fields:fs=>[{type:'info',html:`<b>${esc(tglHari(j.tanggal))}</b> • sesi ${esc(j.sesi)} • ${esc(j.pos)} • ${esc(j.kelompok||'')}<br>Izin atau tidak hadir wajib lapor ke koordinator kelompok (${(()=>{const k=j.koordinator?AG(j.koordinator):null,c=k?[k]:koorKel(j.kelompok);return c.length?c.map(koorTxt).join(', '):'belum diatur'})()}) dan kena denda ${rp(db.settings.denda)}. ${btn('semuaHadir','Tandai semua hadir','','kecil')}`},...urutPet(j).map(p=>({type:'absenrow',id:p,nama:namaAg(p)+(p===j.koordinator?' (koordinator)':'')}))],
+    validate:fs=>{for(const p of j.petugas){if(fs['st_'+p]==='izin'&&!fs['lp_'+p])return namaAg(p)+': izin harus sudah dilaporkan ke koordinator kelompok. Centang "Sudah lapor koordinator kelompok" atau ubah status menjadi tidak hadir.'}},
     onSave:fs=>{j.petugas.forEach(p=>{const st=fs['st_'+p],old=j.absen[p];if(!st){delete j.absen[p];return}
       if(st==='hadir'){j.absen[p]={status:'hadir',lapor:false,lunas:false};return}
       const lunas=!!fs['ln_'+p];j.absen[p]={status:st,lapor:!!fs['lp_'+p],lunas,denda:(old&&old.denda)||db.settings.denda,tglLunas:lunas?((old&&old.tglLunas)||today()):''}});toast('Kehadiran tersimpan')}})};
@@ -1009,11 +1015,11 @@ function pSettingUmum(){
   const admins=db.warga.filter(w=>w.admin).sort(byNama);
   return ph('Pengaturan','Hanya super user yang dapat membuka halaman ini',btn('simpanSetting','Simpan pengaturan','','utama'))+tabs('setting',TAB_SET)+
   `<section class="lembar"><h3>Identitas lingkungan</h3><div class="grid">${F('nama','Nama lingkungan / perumahan')}${F('rt','RT')}${F('rw','RW')}${F('kelurahan','Kelurahan / desa')}${F('kecamatan','Kecamatan')}${F('kota','Kota / kabupaten')}${F('alamat','Alamat sekretariat')}</div></section>
-  <section class="lembar"><h3>Pengurus</h3><div class="grid">${F('ketua','Ketua RT')}${F('wakil','Wakil ketua RT')}${F('bendahara','Bendahara')}${F('sekretaris','Sekretaris')}${F('ketuaRW','Ketua RW (tanda tangan "mengetahui")')}${F('periode','Periode kepengurusan (mis. 2025 – 2028)')}${F('koordinator','Koordinator ronda')}${F('koordinatorHp','HP koordinator ronda','tel')}</div></section>
+  <section class="lembar"><h3>Pengurus</h3><div class="grid">${F('ketua','Ketua RT')}${F('wakil','Wakil ketua RT')}${F('bendahara','Bendahara')}${F('sekretaris','Sekretaris')}${F('ketuaRW','Ketua RW (tanda tangan "mengetahui")')}${F('periode','Periode kepengurusan (mis. 2025 – 2028)')}${F('koordinator','Koordinator keamanan (untuk tanda tangan cetak)')}${F('koordinatorHp','HP koordinator keamanan','tel')}</div></section>
   <section class="lembar"><h3>Keuangan</h3><div class="grid">${F('iuran','Iuran standar per bulan (Rp)','number','min="0"')}${F('batasBayar','Batas bayar tiap tanggal','number','min="1" max="28"')}${F('denda','Denda izin / tidak hadir ronda (Rp)','number','min="0"')}${F('saldoAwal','Saldo awal kas (Rp)','number')}${F('saldoAwalTgl','Tanggal saldo awal','date')}${F('tahunMulai','Pencatatan iuran mulai tahun','number')}${TA('kategori','Kategori pengeluaran kegiatan',s.kategori,'Satu kategori per baris.')}${TA('kategoriMasuk','Kategori penerimaan lain',s.kategoriMasuk,'Iuran bulanan dan denda ronda otomatis punya kategori sendiri.')}</div></section>
   <section class="lembar"><h3>Ronda</h3><div class="grid">${TA('kelompok','Nama kelompok ronda',s.kelompok,'Satu kelompok per baris. Mengubah nama pada baris yang sama ikut memperbarui anggota dan jadwal.')}${TA('sesi','Sesi jaga setiap Sabtu malam',s.sesi,'Satu sesi per baris, mis. 22:00–01:00. Dipakai untuk mencegah penugasan ganda.')}</div></section>
   ${aksesSection()}
-  <section class="lembar"><h3>Keamanan & admin</h3><div class="grid">${F('pinSuper','PIN super user','password','autocomplete="new-password"')}</div><h3 style="margin:16px 0 6px">Admin terpilih</h3><p><small>Semua menu terlihat oleh admin dan warga. Warga hanya melihat. Admin hanya bisa menambah, mengubah, dan menghapus di menu yang dicentang pada hak edit masing-masing.</small></p>${T(['Nama','No. rumah','Boleh mengedit',{t:'',c:'aksi'}],admins.map(w=>[esc(w.nama)+(w.kunci?' <span class="chip t">Terkunci</span>':(w.gagal?' <span class="chip i">'+w.gagal+'x salah PIN</span>':'')),esc(w.rumah),esc(hakNama(w)),{c:'aksi',t:btn('adminHak','Atur hak edit',`data-id="${w.id}"`,'kecil')+btn('adminPin','Reset PIN',`data-id="${w.id}"`,'kecil')+btn('adminCabut','Cabut akses',`data-id="${w.id}"`,'kecil bahaya')}]),{empty:'Belum ada admin.'})}<p>${btn('adminBaru','Tunjuk admin baru')}</p><p><small>PIN hanya pengaman tampilan di perangkat ini, bukan sistem keamanan server.</small></p></section>
+  <section class="lembar"><h3>Keamanan & admin</h3><div class="grid">${F('namaSuper','Nama super user (untuk masuk)')}${F('pinSuper','PIN super user','password','autocomplete="new-password"')}</div><h3 style="margin:16px 0 6px">Admin terpilih</h3><p><small>Semua menu terlihat oleh admin dan warga. Warga hanya melihat. Admin hanya bisa menambah, mengubah, dan menghapus di menu yang dicentang pada hak edit masing-masing.</small></p>${T(['Nama','No. rumah','Boleh mengedit',{t:'',c:'aksi'}],admins.map(w=>[esc(w.nama)+(w.kunci?' <span class="chip t">Terkunci</span>':(w.gagal?' <span class="chip i">'+w.gagal+'x salah PIN</span>':'')),esc(w.rumah),esc(hakNama(w)),{c:'aksi',t:btn('adminHak','Atur hak edit',`data-id="${w.id}"`,'kecil')+btn('adminPin','Reset PIN',`data-id="${w.id}"`,'kecil')+btn('adminCabut','Cabut akses',`data-id="${w.id}"`,'kecil bahaya')}]),{empty:'Belum ada admin.'})}<p>${btn('adminBaru','Tunjuk admin baru')}</p><p><small>PIN hanya pengaman tampilan di perangkat ini, bukan sistem keamanan server.</small></p></section>
   ${syncSection()}
   <section class="lembar"><h3>Data</h3><p>Data tersimpan di browser perangkat ini. Unduh cadangan secara berkala, dan gunakan cadangan untuk memindahkan data ke perangkat lain.</p><div class="acts">${btn('cadangan','Unduh cadangan (.json)')}<label class="btn" style="cursor:pointer">Pulihkan dari cadangan<input id="pulihFile" type="file" accept="application/json,.json" hidden></label>${btn('contoh','Muat data contoh')}${btn('kosongkan','Kosongkan semua data','','bahaya')}</div></section>`;
 }
