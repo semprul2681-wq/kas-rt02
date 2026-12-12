@@ -811,16 +811,26 @@ act.bayarTunggak=d=>formBayarTunggakan(d.id);
 act.bayarBaru=()=>formBayar();act.bayarCell=d=>formBayar(d.w,+ui.f.iy,+d.m);act.bayarUbah=d=>formBayarUbah(d.id);
 
 /* ================= buku kas ================= */
-function kasRows(){const Y=+ui.f.ky,Mo=+ui.f.km,J=ui.f.kj;let saldo=+db.settings.saldoAwal||0;const all=ledger().map(r=>{saldo+=r.jenis==='masuk'?r.jumlah:-r.jumlah;return{...r,saldo}});
+function kasRows(o){o=o||{};const Y=+ui.f.ky,Mo=+ui.f.km,J=o.semuaJenis?'':ui.f.kj,K=o.semuaKat?'':(ui.f.kc||'');let saldo=+db.settings.saldoAwal||0;const sk={};
+  const all=ledger().map(r=>{const d=r.jenis==='masuk'?r.jumlah:-r.jumlah;saldo+=d;sk[r.kategori]=(sk[r.kategori]||0)+d;return{...r,saldo,skat:sk[r.kategori]}});
   const per=(ui.f.kd||'tanggal')==='periode',thn=r=>(per&&r.pThn)?+r.pThn:+r.tanggal.slice(0,4),bln=r=>(per&&r.pBln)?+r.pBln:+r.tanggal.slice(5,7);
-  return all.filter(r=>(!Y||thn(r)===Y)&&(!Mo||bln(r)===Mo)&&(!J||r.jenis===J)&&match('kas',r.uraian,r.kategori))}
-function tblKas(){const rows=kasRows();return T(['Tanggal','Uraian','Kategori',{t:'Masuk',c:'r'},{t:'Keluar',c:'r'},{t:'Saldo',c:'r'},'Bukti',{t:'',c:'aksi'}],rows.map(r=>[tgl(r.tanggal),esc(r.uraian)+(r.auto?' <span class="chip">otomatis</span>':''),esc(r.kategori),r.jenis==='masuk'?R(r.jumlah):{t:'',c:'r'},r.jenis==='keluar'?R(r.jumlah):{t:'',c:'r'},R(r.saldo),buktiBtn(r.col,r.id,'bukti',r.bukti),r.auto?{c:'aksi',t:(r.col==='payments'&&canEdit('iuran')?btn('bayarUbah','Ubah iuran',`data-id="${r.id}"`,'kecil'):'')}:aksiCell('kas',r.id,'transaksi ini','kasUbah')]),{foot:['Total (sesuai filter)','','',R(sum(rows.filter(r=>r.jenis==='masuk'),r=>r.jumlah)),R(sum(rows.filter(r=>r.jenis==='keluar'),r=>r.jumlah)),R(saldoTotal()),'','']})}
-function pKas(){ui.f.kd=ui.f.kd||'tanggal';
+  return all.filter(r=>(!Y||thn(r)===Y)&&(!Mo||bln(r)===Mo)&&(!J||r.jenis===J)&&(!K||r.kategori===K)&&(o.tanpaCari||match('kas',r.uraian,r.kategori)))}
+const saldoKategori=k=>sum(ledger().filter(r=>r.kategori===k),r=>r.jenis==='masuk'?r.jumlah:-r.jumlah);
+const optKategori=()=>[{v:'',t:'Semua kategori'},...[...new Set([...ledger().map(r=>r.kategori),...(db.settings.kategori||[]),...(db.settings.kategoriMasuk||[])].filter(Boolean))].sort((a,b)=>a.localeCompare(b,'id')).map(k=>({v:k,t:k}))];
+function tblKas(){const rows=kasRows();return T(['Tanggal','Uraian','Kategori',{t:'Masuk',c:'r'},{t:'Keluar',c:'r'},{t:(ui.f.kc?'Saldo kategori':'Saldo'),c:'r'},'Bukti',{t:'',c:'aksi'}],rows.map(r=>[tgl(r.tanggal),esc(r.uraian)+(r.auto?' <span class="chip">otomatis</span>':''),esc(r.kategori),r.jenis==='masuk'?R(r.jumlah):{t:'',c:'r'},r.jenis==='keluar'?R(r.jumlah):{t:'',c:'r'},R(ui.f.kc?r.skat:r.saldo),buktiBtn(r.col,r.id,'bukti',r.bukti),r.auto?{c:'aksi',t:(r.col==='payments'&&canEdit('iuran')?btn('bayarUbah','Ubah iuran',`data-id="${r.id}"`,'kecil'):'')}:aksiCell('kas',r.id,'transaksi ini','kasUbah')]),{foot:['Total (sesuai filter)','','',R(sum(rows.filter(r=>r.jenis==='masuk'),r=>r.jumlah)),R(sum(rows.filter(r=>r.jenis==='keluar'),r=>r.jumlah)),R(ui.f.kc?saldoKategori(ui.f.kc):saldoTotal()),'','']})}
+function pKas(){ui.f.kd=ui.f.kd||'tanggal';ui.f.kc=ui.f.kc||'';
   const Y=+ui.f.ky;
   return ph('Buku kas',`Saldo kas saat ini <b>${rp(saldoTotal())}</b>. Iuran dan denda ronda yang lunas masuk otomatis.`,can()?btn('kasMasuk','+ Kas masuk','','utama')+btn('kasKeluar','− Kas keluar'):'')+
-  `<section class="lembar"><div class="bar">${selF('ky',optTahun(true),'Tahun')}${selF('km',optBulan(true),'Bulan')}${selF('kd',[{v:'tanggal',t:'Tanggal transaksi'},{v:'periode',t:'Periode iuran'}],'Bulan berdasarkan')}${selF('kj',[{v:'',t:'Semua'},{v:'masuk',t:'Kas masuk'},{v:'keluar',t:'Kas keluar'}],'Jenis')}${cari('kas','Uraian, kategori…')}<span class="sp"></span>${expBtns('#tbl-kas','Buku kas',Y?'Tahun '+Y:'Semua periode',{land:true})}</div>${tblBox('kas',tblKas)}</section>
-  <section class="lembar"><h3>Pengeluaran per kategori</h3>${(()=>{const g={};kasRows().filter(r=>r.jenis==='keluar').forEach(r=>g[r.kategori]=(g[r.kategori]||0)+r.jumlah);const e=Object.entries(g).sort((a,b)=>b[1]-a[1]);return T(['Kategori',{t:'Jumlah',c:'r'}],e.map(([k,v])=>[esc(k),R(v)]),{empty:'Belum ada pengeluaran pada filter ini.',foot:['Total',R(sum(e,x=>x[1]))]})})()}</section>`;
+  `<section class="lembar"><div class="bar">${selF('ky',optTahun(true),'Tahun')}${selF('km',optBulan(true),'Bulan')}${selF('kd',[{v:'tanggal',t:'Tanggal transaksi'},{v:'periode',t:'Periode iuran'}],'Bulan berdasarkan')}${selF('kj',[{v:'',t:'Semua'},{v:'masuk',t:'Kas masuk'},{v:'keluar',t:'Kas keluar'}],'Jenis')}${selF('kc',optKategori(),'Kategori')}${cari('kas','Uraian, kategori…')}<span class="sp"></span>${expBtns('#tbl-kas','Buku kas',Y?'Tahun '+Y:'Semua periode',{land:true})}</div>${tblBox('kas',tblKas)}</section>
+  <section class="lembar"><h3>Kas per kategori (dihitung terpisah)</h3><div class="bar"><span class="sp"></span>${expBtns('#tbl-katrekap','Kas per kategori',Y?'Tahun '+Y:'Semua periode',{})}</div><div id="tbl-katrekap">${rekapKategoriHTML()}</div></section>`;
 }
+function rekapKategoriHTML(){const rows=kasRows({semuaKat:true,semuaJenis:true,tanpaCari:true}),g={};
+  rows.forEach(r=>{const o=g[r.kategori]=g[r.kategori]||{m:0,k:0};if(r.jenis==='masuk')o.m+=r.jumlah;else o.k+=r.jumlah});
+  const e=Object.entries(g).sort((a,b)=>(b[1].m-b[1].k)-(a[1].m-a[1].k)||a[0].localeCompare(b[0],'id')),tm=sum(e,x=>x[1].m),tk=sum(e,x=>x[1].k);
+  const semua=!(+ui.f.ky)&&!(+ui.f.km);
+  return T(['Kategori',{t:'Masuk',c:'r'},{t:'Keluar',c:'r'},{t:'Saldo kategori',c:'r'},{t:'',c:'aksi'}],e.map(([k,o])=>[esc(k),R(o.m),R(o.k),R(o.m-o.k),{c:'aksi',t:btn('kasKategori','Rincian',`data-k="${esc(k)}"`,'kecil')}]),{empty:'Belum ada transaksi pada filter ini.',foot:['Total semua kategori',R(tm),R(tk),R(tm-tk),'']})+
+   `<p><small>Setiap kategori dihitung sendiri: saldo kategori = masuk dikurangi keluar pada kategori itu.${semua?` Saldo awal kas ${rp(db.settings.saldoAwal)} + total saldo kategori ${rp(tm-tk)} = <b>saldo kas ${rp(saldoTotal())}</b>.`:' Pilih Tahun dan Bulan "Semua" untuk melihat total yang sama dengan saldo kas.'}</small></p>`}
+act.kasKategori=d=>{ui.f.kc=d.k;ui.f.kj='';render();window.scrollTo(0,0)};
 function formKas(jenis,id){
   const k=id?db.kas.find(x=>x.id===id):null;jenis=k?k.jenis:jenis;
   const kat=jenis==='masuk'?db.settings.kategoriMasuk:db.settings.kategori;
@@ -840,7 +850,9 @@ function laporanHTML(){
   h+=`<h3>C. Pengeluaran kegiatan lingkungan</h3>`+T(['Kategori',{t:'Jumlah',c:'r'}],L.gk.map(([k,v])=>[esc(k),R(v)]),{empty:'Tidak ada pengeluaran.',foot:['Total pengeluaran',R(L.keluar)]});
   if(bln){h+=`<h3>D. Rincian transaksi</h3>`+T(['Tanggal','Uraian','Kategori',{t:'Masuk',c:'r'},{t:'Keluar',c:'r'}],L.per.map(r=>[tgl(r.tanggal),esc(r.uraian),esc(r.kategori),r.jenis==='masuk'?R(r.jumlah):{t:'',c:'r'},r.jenis==='keluar'?R(r.jumlah):{t:'',c:'r'}]),{empty:'Tidak ada transaksi.',foot:['Total','','',R(L.masuk),R(L.keluar)]})}
   else{const rows=[];for(let m=1;m<=12;m++){const x=hitungLap(Y,m);rows.push([BULAN[m-1],R(x.awal),R(x.masuk),R(x.keluar),R(x.akhir)])}h+=`<h3>D. Rekap per bulan</h3>`+T(['Bulan',{t:'Saldo awal',c:'r'},{t:'Masuk',c:'r'},{t:'Keluar',c:'r'},{t:'Saldo akhir',c:'r'}],rows,{foot:['Setahun',R(L.awal),R(L.masuk),R(L.keluar),R(L.akhir)]})}
-  const tg=tunggakanData(0);h+=`<h3>E. Tunggakan iuran per ${tgl(today())}</h3><p>${tg.length?`${tg.length} warga menunggak dengan total ${rp(sum(tg,r=>r.total))}.`:'Tidak ada tunggakan iuran.'}</p>`;
+  {const g={};L.per.forEach(r=>{const o=g[r.kategori]=g[r.kategori]||{m:0,k:0};if(r.jenis==='masuk')o.m+=r.jumlah;else o.k+=r.jumlah});const e=Object.entries(g).sort((a,b)=>(b[1].m-b[1].k)-(a[1].m-a[1].k)||a[0].localeCompare(b[0],'id'));
+  h+=`<h3>E. Kas per kategori</h3>`+T(['Kategori',{t:'Masuk',c:'r'},{t:'Keluar',c:'r'},{t:'Saldo kategori',c:'r'}],e.map(([k,o])=>[esc(k),R(o.m),R(o.k),R(o.m-o.k)]),{empty:'Tidak ada transaksi.',foot:['Total',R(L.masuk),R(L.keluar),R(L.masuk-L.keluar)]})}
+  const tg=tunggakanData(0);h+=`<h3>F. Tunggakan iuran per ${tgl(today())}</h3><p>${tg.length?`${tg.length} warga menunggak dengan total ${rp(sum(tg,r=>r.total))}.`:'Tidak ada tunggakan iuran.'}</p>`;
   return{html:h,per};
 }
 function pLaporan(){
@@ -874,13 +886,28 @@ act.dokBaru=()=>formDok();act.dokUbah=d=>formDok(d.id);
 const statChip=r=>!r?'<span class="chip">belum dicatat</span>':r.status==='hadir'?'<span class="chip h">Hadir</span>':r.status==='izin'?`<span class="chip i">Izin${r.lapor?'':' (belum lapor)'}</span>`:'<span class="chip t">Tidak hadir</span>';
 const koorKel=k=>{const p=db.anggota.filter(a=>a.kelompok===k&&a.peran==='Koordinator');if(p.length)return p;const ids=[];db.jadwal.filter(j=>j.kelompok===k&&j.koordinator).sort((x,y)=>y.tanggal.localeCompare(x.tanggal)).forEach(j=>{if(!ids.includes(j.koordinator))ids.push(j.koordinator)});return ids.slice(0,2).map(AG).filter(Boolean)};
 const koorTxt=a=>esc(a.nama)+(a.hp?' ('+esc(a.hp)+')':'');
+/* koordinator kelompok yang sedang bertugas (berlangsung) atau yang berikutnya */
+function sesiRentang(sesi,tg){const m=String(sesi).match(/(\d{1,2})[:.](\d{2})\s*[–—-]\s*(\d{1,2})[:.](\d{2})/);if(!m)return null;const d=parse(tg),g=+m[1]<12?1:0/* sesi dini hari (mis. 01:00-04:00) jatuh pada hari Minggu */,a=new Date(d.getFullYear(),d.getMonth(),d.getDate()+g,+m[1],+m[2]);let e=new Date(d.getFullYear(),d.getMonth(),d.getDate()+g,+m[3],+m[4]);if(e<=a)e=new Date(e.getTime()+86400000);return[a,e]}
+function rondaJalan(){const now=new Date(),t=today(),kmr=addDays(t,-1);
+  const run=db.jadwal.filter(j=>(j.tanggal===t||j.tanggal===kmr)&&(r=>r&&now>=r[0]&&now<r[1])(sesiRentang(j.sesi,j.tanggal)));
+  if(run.length)return{status:'berlangsung',entries:run};
+  const up=db.jadwal.map(j=>({j,r:sesiRentang(j.sesi,j.tanggal)})).filter(x=>x.r&&x.r[0]>now).sort((x,y)=>x.r[0]-y.r[0]);
+  if(!up.length){const n=berikutnya();return n?{status:'berikutnya',entries:n.entries}:null}
+  const f=up[0].r[0].getTime();return{status:'berikutnya',entries:up.filter(x=>x.r[0].getTime()===f).map(x=>x.j)}}
+function koorBertugasHTML(){const rj=rondaJalan();if(!rj)return '<p style="margin:8px 0 0"><small>Belum ada jadwal ronda, jadi koordinator yang bertugas belum bisa ditampilkan.</small></p>';
+  const seen=new Set(),baris=[];
+  rj.entries.forEach(j=>{if(seen.has(j.kelompok))return;seen.add(j.kelompok);
+    const orang=j.koordinator&&AG(j.koordinator)?[AG(j.koordinator)]:koorKel(j.kelompok);
+    const ket=rj.status==='berlangsung'?'sedang berlangsung':'berikutnya, '+tglHari(j.tanggal)+', '+esc(j.sesi);
+    baris.push(`<b>${esc(j.kelompok||'tanpa kelompok')}</b> <small>(${ket})</small>: ${orang.length?orang.map(koorTxt).join(', '):'<i>koordinator belum diatur</i>'}`)});
+  return `<p style="margin:8px 0 0"><b>Hubungi koordinator kelompok yang bertugas:</b><br>${baris.join('<br>')}</p>`}
 const urutPet=j=>[...j.petugas].sort((a,b)=>(b===j.koordinator)-(a===j.koordinator));
 const byKoor=(a,b)=>((b.peran==='Koordinator')-(a.peran==='Koordinator'))||byNama(a,b);
 const petugasTxt=j=>urutPet(j).map(id=>esc(namaAg(id))+(id===j.koordinator?' (K)':'')).join(', ')||'<small>belum ada petugas</small>';
 function jadwalFiltered(){const Y=+ui.f.ry,Mo=+ui.f.rb;return db.jadwal.filter(j=>(!Y||+j.tanggal.slice(0,4)===Y)&&(!Mo||+j.tanggal.slice(5,7)===Mo)).sort(cmpJ)}
 function pRonda(){
   const t=curTab('ronda','mingguan',TAB_RONDA),s=db.settings;
-  const aturan=`<div class="rules">Ronda setiap <b>Sabtu malam (malam Minggu)</b>. Izin atau tidak hadir <b>wajib memberi tahu koordinator kelompok ronda masing-masing</b> dan dikenai denda <b>${rp(s.denda)}</b>.<ul style="margin:6px 0 0;padding-left:18px">${(s.kelompok||[]).map(k=>{const c=koorKel(k);return `<li>${esc(k)}: ${c.length?c.map(koorTxt).join(', '):'<i>koordinator belum diatur (isi di Anggota &amp; kelompok)</i>'}</li>`}).join('')}</ul></div>`;
+  const aturan=`<div class="rules">Ronda setiap <b>Sabtu malam (malam Minggu)</b>. Izin atau tidak hadir <b>wajib memberi tahu koordinator kelompok ronda masing-masing</b> dan dikenai denda <b>${rp(s.denda)}</b>.${koorBertugasHTML()}</div>`;
   const body=subOk('ronda',t)?{jimpitan:tabJimpitan,mingguan:tabMingguan,jadwal:tabJadwal,kehadiran:tabHadir,rekap:tabRekap,anggota:tabAnggota}[t]():kunciMsg();
   return ph('Ronda lingkungan','Jadwal piket, kehadiran, dan denda')+banner()+aturan+tabs('ronda',TAB_RONDA)+body;
 }
