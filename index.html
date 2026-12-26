@@ -570,7 +570,7 @@ function buatXlsx(nama,rows){
     {name:'xl/workbook.xml',text:H+`<workbook xmlns="${NS}" xmlns:r="${RN}"><sheets><sheet name="${sn}" sheetId="1" r:id="rId1"/></sheets></workbook>`},
     {name:'xl/_rels/workbook.xml.rels',text:H+`<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="${RN}/worksheet" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Type="${RN}/styles" Target="styles.xml"/></Relationships>`},
     {name:'xl/styles.xml',text:styles},{name:'xl/worksheets/sheet1.xml',text:sheet}])}
-function rowsDariEl(el){const rows=[],teks=n=>(n.textContent||'').replace(/\s+/g,' ').trim();
+function rowsDariEl(el){el.querySelectorAll('br').forEach(x=>x.replaceWith(document.createTextNode('; ')));const rows=[],teks=n=>(n.textContent||'').replace(/\s+/g,' ').trim();
   const tabel=t=>{[...t.querySelectorAll('tr')].forEach(tr=>{const pt=tr.parentNode&&tr.parentNode.tagName,hd=pt==='THEAD',tot=pt==='TFOOT'||(tr.classList&&tr.classList.contains('tot'));const row=[];
       [...tr.children].forEach(td=>{const span=+td.getAttribute('colspan')||1,dn=td.getAttribute('data-n');let c;
         const tx=teks(td);if(dn!==null&&dn!==''&&!isNaN(+dn))c={v:+dn,n:true,s:tot?5:3};else if(!hd&&/^-?(0|[1-9]\d{0,14})$/.test(tx))c={v:+tx,n:true,s:tot?6:4};else c={v:tx,s:hd?2:(tot?6:4)};
@@ -878,7 +878,30 @@ function dendaRows(){const Y=+ui.f.dy||0,Mo=+ui.f.dm||0,S=ui.f.ds===undefined?'b
   return r.sort((x,y)=>y.j.tanggal.localeCompare(x.j.tanggal)||x.nama.localeCompare(y.nama,'id'))}
 function tabDendaRincian(){if(ui.f.ds===undefined)ui.f.ds='belum';ui.f.dy=ui.f.dy||0;ui.f.dm=ui.f.dm||0;
   const rows=dendaRows(),bl=rows.filter(x=>!x.lunas),ln=rows.filter(x=>x.lunas),per=(+ui.f.dm?BULAN[ui.f.dm-1]+' ':'')+(+ui.f.dy||'semua tahun');
-  return `<section class="lembar"><div class="bar">${selF('dy',optTahun(true),'Tahun')}${selF('dm',optBulan(true),'Bulan')}${selF('ds',[{v:'belum',t:'Belum lunas'},{v:'lunas',t:'Sudah lunas'},{v:'',t:'Semua'}],'Status')}<span class="sp"></span>${expBtns('#tbl-denda','Rincian denda ronda',per,{})}</div><div id="tbl-denda">${T(['Tanggal ronda','Sesi / pos','Nama','Keterangan',{t:'Denda',c:'r'},'Status','Dibayar',{t:'',c:'aksi'}],rows.map(x=>[esc(tglHari(x.j.tanggal)),esc(x.j.sesi+' • '+x.j.pos),esc(x.nama),x.a.status==='izin'?'Izin'+(x.a.lapor?'':' (belum lapor)'):'Tidak hadir',R(x.den),x.lunas?'<span class="chip h">Lunas</span>':'<span class="chip t">Belum lunas</span>',x.lunas?esc(tgl(x.a.tglLunas||x.j.tanggal)):'',{c:'aksi',t:canEdit('ronda')?(x.lunas?btn('dendaBatal','Batalkan',`data-j="${x.j.id}" data-a="${x.id}"`,'kecil'):btn('dendaBayar','Bayar',`data-j="${x.j.id}" data-a="${x.id}"`,'kecil utama')):''}]),{empty:'Tidak ada denda pada filter ini.',foot:['Total','','','',R(sum(rows,x=>x.den)),'','',''],})}<p><small>Belum lunas: <b>${bl.length} denda, ${rp(sum(bl,x=>x.den))}</b> &nbsp;•&nbsp; Sudah lunas: <b>${ln.length} denda, ${rp(sum(ln,x=>x.den))}</b></small></p></div></section>`}
+  return `<section class="lembar"><div class="bar">${selF('dy',optTahun(true),'Tahun')}${selF('dm',optBulan(true),'Bulan')}${selF('ds',[{v:'belum',t:'Belum lunas'},{v:'lunas',t:'Sudah lunas'},{v:'',t:'Semua'}],'Status')}<span class="sp"></span>${expBtns('#tbl-denda','Rincian denda ronda',per,{})}</div><div id="tbl-denda">${tblDendaNama(rows)}<p><small>Belum lunas: <b>${bl.length} denda, ${rp(sum(bl,x=>x.den))}</b> &nbsp;•&nbsp; Sudah lunas: <b>${ln.length} denda, ${rp(sum(ln,x=>x.den))}</b></small></p></div></section>`}
+
+/* ---- rekap denda ronda: 1 nama = 1 baris, tanggal menjadi keterangan ---- */
+function tblDendaNama(rows){
+  const g=new Map();rows.forEach(x=>{if(!g.has(x.id))g.set(x.id,{id:x.id,nama:x.nama,items:[]});g.get(x.id).items.push(x)});
+  const orang=[...g.values()].map(o=>{o.items.sort((a,b)=>a.j.tanggal.localeCompare(b.j.tanggal));o.total=sum(o.items,x=>x.den);o.bl=sum(o.items.filter(x=>!x.lunas),x=>x.den);o.ln=o.total-o.bl;return o}).sort((a,b)=>b.bl-a.bl||a.nama.localeCompare(b.nama,'id'));
+  const ed=canEdit('ronda');
+  return T(['Nama','Keterangan (tanggal ronda)',{t:'Jumlah denda',c:'r'},{t:'Belum lunas',c:'r'},'Status',{t:'',c:'aksi'}],
+    orang.map(o=>{const nb=o.items.filter(x=>!x.lunas).length,nl=o.items.length-nb;
+      const ket=o.items.map(x=>`${esc(tgl(x.j.tanggal))} – ${x.a.status==='izin'?'Izin'+(x.a.lapor?'':' (belum lapor)'):'Tidak hadir'} – ${rp(x.den)} – ${x.lunas?'lunas '+esc(tgl(x.a.tglLunas||x.j.tanggal)):'belum lunas'}`).join('<br>');
+      const st=nb&&!nl?'<span class="chip t">Belum lunas</span>':nb?'<span class="chip i">Sebagian lunas</span>':'<span class="chip h">Lunas</span>';
+      return [`<b>${esc(o.nama)}</b> <small>(${o.items.length} kali)</small>`,ket,R(o.total),R(o.bl),st,{c:'aksi',t:ed?((nb?btn('dendaBayarNama','Bayar',`data-a="${o.id}"`,'kecil utama'):'')+(nl?btn('dendaBatalNama','Batalkan',`data-a="${o.id}"`,'kecil'):'')):''}]}),
+    {empty:'Tidak ada denda pada filter ini.',foot:[`${orang.length} orang`,'',R(sum(orang,o=>o.total)),R(sum(orang,o=>o.bl)),'','']})}
+const labelDenda=x=>`${tgl(x.j.tanggal)} – ${x.a.status==='izin'?'Izin':'Tidak hadir'} – ${rp(x.den)}${x.lunas?' (lunas '+tgl(x.a.tglLunas||x.j.tanggal)+')':''}`;
+act.dendaBayarNama=d=>{if(!canEdit('ronda'))return toast('Anda tidak punya hak edit menu Ronda.','err');
+  const its=dendaRows().filter(x=>x.id===d.a&&!x.lunas);if(!its.length)return;
+  openForm({title:'Bayar denda ronda',init:{pilih:its.map(x=>x.j.id),tanggal:today()},submit:'Tandai lunas',
+    fields:[{type:'info',html:`<b>${esc(namaAg(d.a))}</b><br>Centang tanggal ronda yang dibayar. Uang masuk otomatis ke kas masuk.`},{name:'pilih',label:'Denda yang dibayar',type:'multicheck',req:true,options:its.map(x=>({v:x.j.id,t:labelDenda(x)}))},{name:'tanggal',label:'Tanggal dibayar',type:'date',req:true}],
+    onSave:fs=>{let n=0,u=0;fs.pilih.forEach(id=>{const x=its.find(y=>y.j.id===id);if(x){x.a.lunas=true;x.a.tglLunas=fs.tanggal;n++;u+=x.den}});toast(n+' denda lunas, '+rp(u)+' masuk kas')}})};
+act.dendaBatalNama=d=>{if(!canEdit('ronda'))return toast('Anda tidak punya hak edit menu Ronda.','err');
+  const its=dendaRows().filter(x=>x.id===d.a&&x.lunas);if(!its.length)return;
+  openForm({title:'Batalkan status lunas',init:{pilih:[]},submit:'Batalkan lunas',
+    fields:[{type:'info',cls:'warn',html:`<b>${esc(namaAg(d.a))}</b><br>Centang denda yang statusnya dikembalikan menjadi belum lunas. Uang yang tercatat masuk kas ikut dihapus.`},{name:'pilih',label:'Denda yang dibatalkan',type:'multicheck',req:true,options:its.map(x=>({v:x.j.id,t:labelDenda(x)}))}],
+    onSave:fs=>{fs.pilih.forEach(id=>{const x=its.find(y=>y.j.id===id);if(x){x.a.lunas=false;x.a.tglLunas=''}});toast('Status lunas dibatalkan')}})};
 act.dendaBayar=d=>{const j=db.jadwal.find(x=>x.id===d.j),a=j&&j.absen[d.a];if(!a)return;if(!canEdit('ronda'))return toast('Anda tidak punya hak edit menu Ronda.','err');
   openForm({title:'Bayar denda ronda',init:{tanggal:today()},fields:[{type:'info',html:`<b>${esc(namaAg(d.a))}</b><br>${esc(tglHari(j.tanggal))} • ${a.status==='izin'?'Izin':'Tidak hadir'}<br>Denda: <b>${rp(dendaOf(a))}</b>`},{name:'tanggal',label:'Tanggal dibayar',type:'date',req:true}],submit:'Tandai lunas',
     onSave:fs=>{a.lunas=true;a.tglLunas=fs.tanggal;toast('Denda lunas, '+rp(dendaOf(a))+' masuk kas')}})};
